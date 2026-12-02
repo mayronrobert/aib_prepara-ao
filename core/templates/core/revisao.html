@@ -1,0 +1,150 @@
+{% extends "core/base.html" %}
+{% block title %}Revise seu registro · AIB{% endblock %}
+
+{% block content %}
+<form method="post" id="form-revisao" class="px-5 pb-10 pt-4" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="foto_base64" id="foto_base64">
+  <input type="hidden" name="latitude" id="latitude">
+  <input type="hidden" name="longitude" id="longitude">
+  <input type="hidden" name="local_manual" id="local_manual">
+  <input type="hidden" name="capturada_em" id="capturada_em">
+
+  <header class="flex items-center gap-3">
+    <a href="{% url 'core:camera' %}" id="voltar" class="-ml-2 rounded-full p-2 text-ink" aria-label="Voltar">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+    </a>
+    <div>
+      <h1 class="text-xl font-semibold text-ink">Revise seu registro</h1>
+      <p class="text-xs text-slate-500">Última etapa antes do envio</p>
+    </div>
+  </header>
+
+  <div class="mt-4 flex items-center gap-3 text-[11px] font-semibold">
+    <span class="rounded-md bg-emerald-50 px-2 py-1 text-emerald-700">1 · FOTO REGISTRADA</span>
+    <span class="h-px flex-1 bg-slate-200"></span>
+    <span class="rounded-md bg-aib-soft px-2 py-1 text-aib">2 · DETALHES</span>
+  </div>
+
+  {% if erros %}
+    <div role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <ul class="list-inside list-disc space-y-0.5">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  <!-- Foto com tarja -->
+  <div class="relative mt-4 overflow-hidden rounded-2xl bg-slate-200">
+    <img id="foto-preview" alt="Foto registrada do problema" class="aspect-[4/3] w-full object-cover">
+    <div class="absolute inset-x-0 bottom-0 bg-ink/90 px-3.5 py-2.5 text-white">
+      <p class="flex items-center gap-1.5 text-sm font-semibold">
+        <svg class="h-4 w-4 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4"/></svg>
+        Foto Registrada AIB
+      </p>
+      <p id="tarja-data" class="mt-0.5 text-[11px] text-white/80"></p>
+      <p id="tarja-local" class="text-[11px] text-white/80"></p>
+    </div>
+  </div>
+  <p class="mt-2 text-[11px] text-slate-400">A tarja indica que a foto foi tirada no app com o local informado e o horário do dispositivo.</p>
+
+  <!-- Localização -->
+  <div class="mt-4 flex items-start gap-3 rounded-xl bg-slate-50 p-3.5">
+    <svg class="mt-0.5 h-5 w-5 shrink-0 text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+    <div>
+      <p class="text-sm font-semibold text-ink">Local informado</p>
+      <p id="local-texto" class="mt-0.5 text-xs text-slate-500"></p>
+    </div>
+  </div>
+
+  <!-- Categoria -->
+  <fieldset class="mt-6">
+    <legend class="text-base font-semibold text-ink">Qual é o problema?</legend>
+    <div class="mt-3 grid grid-cols-2 gap-3">
+      {% for valor, rotulo in categorias %}
+        <label class="cursor-pointer">
+          <input type="radio" name="categoria" value="{{ valor }}" class="peer sr-only" required {% if valor == categoria_selecionada %}checked{% endif %}>
+          <span class="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-3.5 text-sm font-semibold text-ink transition peer-checked:border-aib peer-checked:bg-aib-soft peer-checked:text-aib peer-focus-visible:ring-4 peer-focus-visible:ring-blue-200">
+            {{ rotulo }}
+            <svg class="h-4 w-4 opacity-0 peer-checked:opacity-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+    <p id="erro-categoria" class="mt-2 hidden text-xs text-red-600">Escolha a categoria do problema.</p>
+  </fieldset>
+
+  <!-- Observação -->
+  <div class="mt-6">
+    <div class="flex items-center justify-between">
+      <label for="descricao" class="text-base font-semibold text-ink">Quer acrescentar algo?</label>
+      <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-500">Opcional</span>
+    </div>
+    <textarea id="descricao" name="descricao" rows="3" maxlength="280" placeholder="Ex.: buraco próximo à faixa de pedestres."
+              class="mt-3 w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm placeholder-slate-400 focus:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">{{ descricao }}</textarea>
+    <p class="mt-1 text-right text-xs text-slate-400"><span id="contador">0</span> / 280</p>
+  </div>
+
+  <p class="mt-3 flex items-center gap-2 text-xs text-slate-500">
+    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 118 0v3"/></svg>
+    Seu nome e seus dados de contato não aparecem no mapa público.
+  </p>
+
+  <button type="submit" class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-aib px-4 py-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-aib-dark focus:outline-none focus:ring-4 focus:ring-blue-200">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+    Enviar solicitação
+  </button>
+  <a href="{% url 'core:camera' %}" id="outra-foto" class="mt-3 block py-2 text-center text-sm font-semibold text-aib">Tirar outra foto</a>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var CAMERA_URL = "{% url 'core:camera' %}";
+  var captura = null;
+  try { captura = JSON.parse(sessionStorage.getItem('aib_captura') || 'null'); } catch (e) {}
+
+  if (!captura || !captura.foto) { window.location.replace(CAMERA_URL); return; }
+
+  var endereco = captura.local_manual || 'Local não informado';
+
+  document.getElementById('foto-preview').src = captura.foto;
+  document.getElementById('foto_base64').value = captura.foto;
+  document.getElementById('local_manual').value = endereco;
+  document.getElementById('capturada_em').value = captura.capturada_em;
+
+  // Coordenadas padrão (Brasília) para manter compatibilidade com o banco de dados
+  document.getElementById('latitude').value = captura.latitude || '-15.7942';
+  document.getElementById('longitude').value = captura.longitude || '-47.8822';
+
+  var d = new Date(captura.capturada_em);
+  var dataFmt = d.toLocaleDateString('pt-BR') + ' · ' +
+    d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  document.getElementById('tarja-data').textContent = dataFmt;
+  document.getElementById('tarja-local').textContent = 'Local: ' + endereco;
+  document.getElementById('local-texto').textContent = endereco + ' · ' + dataFmt;
+
+  function descartar() { try { sessionStorage.removeItem('aib_captura'); } catch (e) {} }
+  document.getElementById('outra-foto').addEventListener('click', descartar);
+  document.getElementById('voltar').addEventListener('click', descartar);
+
+  var txt = document.getElementById('descricao');
+  var cont = document.getElementById('contador');
+  function atualizar() { cont.textContent = txt.value.length; }
+  txt.addEventListener('input', atualizar); atualizar();
+
+  document.getElementById('form-revisao').addEventListener('submit', function (ev) {
+    if (!document.querySelector('input[name="categoria"]:checked')) {
+      ev.preventDefault();
+      document.getElementById('erro-categoria').classList.remove('hidden');
+      return;
+    }
+    // Anexa o endereço digitado na descrição para garantir que fique salvo no banco
+    if (endereco && txt.value.indexOf(endereco) === -1) {
+      var prefixo = 'Local: ' + endereco;
+      txt.value = txt.value.trim() ? (prefixo + ' — ' + txt.value.trim()) : prefixo;
+    }
+  });
+})();
+</script>
+{% endblock %}

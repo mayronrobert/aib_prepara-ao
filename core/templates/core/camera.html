@@ -1,0 +1,176 @@
+{% extends "core/base.html" %}
+{% block title %}Registrar problema · AIB{% endblock %}
+{% block body_class %}bg-[#0B1B33] text-white{% endblock %}
+{% block frame_class %}mx-auto flex min-h-screen max-w-md flex-col bg-[#0B1B33]{% endblock %}
+
+{% block content %}
+<header class="flex items-center justify-between px-5 pb-3 pt-4">
+  <a href="{% url 'core:dashboard' %}" class="-ml-2 rounded-full p-2 text-white/80" aria-label="Fechar">
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </a>
+  <h1 class="text-base font-semibold">Registrar problema</h1>
+  <span class="h-9 w-9"></span>
+</header>
+
+<main class="flex flex-1 flex-col">
+  <!-- Visor da câmera -->
+  <div class="relative mx-3 aspect-square overflow-hidden rounded-md bg-black ring-1 ring-white/10">
+    <video id="video" class="h-full w-full object-cover" autoplay playsinline muted></video>
+
+    <span id="selo-camera" class="absolute left-3 top-3 rounded bg-black/55 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">Câmera ao vivo</span>
+
+    <div class="pointer-events-none absolute inset-8 rounded-lg border border-dashed border-white/40"></div>
+    <p class="absolute inset-x-6 bottom-5 rounded-lg bg-black/55 px-3 py-2 text-center text-xs text-white/90">Enquadre o problema e evite rostos e placas.</p>
+
+    <!-- Estado de erro / permissões -->
+    <div id="aviso" class="absolute inset-0 hidden flex-col items-center justify-center gap-3 bg-[#0B1B33]/95 p-6 text-center">
+      <svg class="h-10 w-10 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18h.01"/></svg>
+      <p id="aviso-texto" class="text-sm text-white/90"></p>
+      <button type="button" id="btn-tentar" class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-[#0B1B33]">Tentar novamente</button>
+    </div>
+  </div>
+
+  <!-- Localização manual e horário -->
+  <div class="mx-5 mt-3 space-y-2.5 text-xs text-white/75">
+    <div>
+      <label for="local-manual" class="mb-1 flex items-center gap-1.5 font-medium text-white">
+        <svg class="h-4 w-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        Onde está o problema?
+      </label>
+      <input type="text" id="local-manual" placeholder="Ex: Rua das Flores, 120 - Centro"
+             class="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm text-white placeholder-white/40 focus:border-white focus:outline-none">
+    </div>
+
+    <div class="flex items-center gap-2 text-white/70">
+      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <p id="data-texto"></p>
+    </div>
+  </div>
+
+  <!-- Obturador -->
+  <div class="mt-5 flex justify-center">
+    <button type="button" id="obturador" disabled aria-label="Tirar foto"
+            class="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white/70 p-1 transition hover:scale-105 active:scale-95 disabled:opacity-40">
+      <span class="block h-full w-full rounded-full bg-white"></span>
+    </button>
+  </div>
+
+  <div class="mt-4 px-8 pb-6 text-center">
+    <p class="text-base font-semibold">Somente fotos tiradas no momento.</p>
+    <p class="mt-1 text-xs leading-relaxed text-white/60">Informe o local acima e tire a foto. Data e hora serão coletadas automaticamente.</p>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var REVISAR_URL = "{% url 'core:revisao' %}";
+  var MAX_LARGURA = 1280;
+
+  var video = document.getElementById('video');
+  var obturador = document.getElementById('obturador');
+  var aviso = document.getElementById('aviso');
+  var avisoTexto = document.getElementById('aviso-texto');
+  var dataTexto = document.getElementById('data-texto');
+  var localManual = document.getElementById('local-manual');
+
+  var stream = null, videoPronto = false;
+
+  function mostrarAviso(msg) {
+    avisoTexto.textContent = msg;
+    aviso.classList.remove('hidden');
+    aviso.classList.add('flex');
+    obturador.disabled = true;
+  }
+  function esconderAviso() { aviso.classList.add('hidden'); aviso.classList.remove('flex'); }
+
+  function atualizarRelogio() {
+    var d = new Date();
+    dataTexto.textContent = d.toLocaleDateString('pt-BR') + ' · ' +
+      d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · horário do dispositivo';
+  }
+
+  function atualizarBotao() {
+    // Libera o botão assim que a câmera estiver pronta
+    obturador.disabled = !videoPronto;
+  }
+
+  function pararTudo() {
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+  }
+
+  async function iniciar() {
+    esconderAviso();
+    videoPronto = false;
+    obturador.disabled = true;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      mostrarAviso('Este navegador não permite acessar a câmera. Use HTTPS (ou localhost) e um navegador atualizado.');
+      return;
+    }
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      videoPronto = true;
+      atualizarBotao();
+    } catch (e) {
+      mostrarAviso('Não foi possível acessar a câmera. Permita o uso da câmera nas configurações do navegador.');
+      return;
+    }
+  }
+
+  function capturar() {
+    if (!videoPronto || !video.videoWidth) return;
+
+    var enderecoDigitado = localManual.value.trim();
+    if (!enderecoDigitado) {
+      localManual.focus();
+      localManual.classList.add('border-amber-400', 'ring-1', 'ring-amber-400');
+      return;
+    }
+
+    var instante = new Date();
+
+    var escala = Math.min(1, MAX_LARGURA / video.videoWidth);
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.round(video.videoWidth * escala);
+    canvas.height = Math.round(video.videoHeight * escala);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    var captura = {
+      foto: canvas.toDataURL('image/jpeg', 0.85),
+      local_manual: enderecoDigitado,
+      latitude: null,
+      longitude: null,
+      precisao: null,
+      capturada_em: instante.toISOString()
+    };
+    try {
+      sessionStorage.setItem('aib_captura', JSON.stringify(captura));
+    } catch (e) {
+      mostrarAviso('Não foi possível guardar a foto neste dispositivo. Libere espaço e tente de novo.');
+      return;
+    }
+    pararTudo();
+    window.location.href = REVISAR_URL;
+  }
+
+  localManual.addEventListener('input', function () {
+    localManual.classList.remove('border-amber-400', 'ring-1', 'ring-amber-400');
+  });
+
+  obturador.addEventListener('click', capturar);
+  document.getElementById('btn-tentar').addEventListener('click', iniciar);
+  window.addEventListener('pagehide', pararTudo);
+  setInterval(atualizarRelogio, 1000);
+  atualizarRelogio();
+  iniciar();
+})();
+</script>
+{% endblock %}

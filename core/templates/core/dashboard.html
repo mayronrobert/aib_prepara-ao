@@ -1,0 +1,277 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Início · AIB{% endblock %}
+
+{% block content %}
+<main class="px-5 pb-28 pt-5">
+  <header class="flex items-center justify-between gap-3">
+    {% include "core/_logo.html" %}
+    <button type="button" id="abrir-local" aria-haspopup="dialog" title="Alterar localização" class="flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">
+      <svg class="h-3.5 w-3.5 shrink-0 text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span class="truncate">{{ localizacao|default:"Selecionar localização" }}</span>
+      <svg class="h-3.5 w-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button type="button" class="rounded-full p-2 text-slate-500" aria-label="Notificações">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg>
+    </button>
+  </header>
+
+  <section class="mt-6">
+    <h1 class="text-2xl font-semibold text-ink">Olá, {{ nome }}.</h1>
+    <p class="mt-1 text-sm text-slate-500">Seu olhar transforma o bairro.</p>
+  </section>
+
+  <a href="{% url 'core:camera' %}" class="mt-5 flex items-center gap-4 rounded-2xl bg-aib p-4 text-white shadow-md transition hover:bg-aib-dark focus:outline-none focus:ring-4 focus:ring-blue-200">
+    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </span>
+    <span class="min-w-0 flex-1">
+      <span class="block text-lg font-semibold leading-snug">Reportar Problema / Fiscalizar Bairro</span>
+      <span class="mt-0.5 block text-xs text-blue-100">Fotografe agora e acompanhe a solução</span>
+    </span>
+    <svg class="h-5 w-5 shrink-0 text-blue-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>
+  </a>
+
+  <!-- Aviso (conteúdo ilustrativo de demonstração) -->
+  <div class="mt-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-900">
+    <svg class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18h.01"/></svg>
+    <div>
+      <p class="text-sm font-semibold">Recapeamento na Rua Vergueiro</p>
+      <p class="mt-0.5 text-xs">22 out, 8h–17h · Interdição parcial entre as ruas Pelotas e Áurea. Planeje seu trajeto.</p>
+    </div>
+  </div>
+
+  <!-- Minhas solicitações -->
+  <section class="mt-7" aria-labelledby="titulo-solicitacoes">
+    <div class="flex items-baseline justify-between">
+      <h2 id="titulo-solicitacoes" class="text-lg font-semibold text-ink">Minhas Solicitações</h2>
+      {% if total_solicitacoes > solicitacoes|length %}<a href="#" class="text-xs font-semibold text-aib">Ver todas →</a>{% endif %}
+    </div>
+
+    {% if solicitacoes %}
+      <ul class="mt-3 divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
+        {% for s in solicitacoes %}
+          <li class="flex items-center gap-3 p-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full {% if s.status == 'resolvido' %}bg-emerald-50 text-emerald-600{% else %}bg-slate-100 text-slate-500{% endif %}">
+              {% if s.status == 'resolvido' %}
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+              {% else %}
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              {% endif %}
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium text-ink">{{ s.get_categoria_display }}{% if s.descricao %} · {{ s.descricao|truncatechars:34 }}{% endif %}</p>
+              <p class="mt-0.5 text-xs text-slate-500">{{ s.protocolo }}</p>
+              <p class="text-xs text-slate-400">{{ s.data_criacao|date:"d b" }} · {{ s.get_categoria_display }}</p>
+            </div>
+            <span class="shrink-0 rounded-md px-2 py-1 text-[11px] font-semibold {{ s.badge_classes }}">{{ s.get_status_display }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="mt-3 rounded-2xl border border-dashed border-slate-300 p-6 text-center">
+        <p class="text-sm font-medium text-ink">Você ainda não fez nenhuma solicitação.</p>
+        <p class="mt-1 text-xs text-slate-500">Toque em “Reportar Problema” para começar.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- O bairro está mudando -->
+  <section class="mt-7" aria-labelledby="titulo-bairro">
+    <div class="flex items-center justify-between">
+      <h2 id="titulo-bairro" class="text-lg font-semibold text-ink">O bairro está mudando</h2>
+      <span class="rounded-md bg-emerald-50 px-2 py-1 text-[10px] font-semibold uppercase text-emerald-700">Até 5 km</span>
+    </div>
+
+    <div class="mt-3 space-y-3">
+      {% for m in melhorias %}
+        <article class="overflow-hidden rounded-2xl border border-slate-200 p-3">
+          <div class="grid grid-cols-2 gap-2">
+            <figure class="relative overflow-hidden rounded-lg">
+              <img src="{{ m.foto.url }}" alt="Antes: {{ m.get_categoria_display }}" class="h-28 w-full object-cover" loading="lazy">
+              <figcaption class="absolute left-1.5 top-1.5 rounded bg-ink/90 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Antes</figcaption>
+            </figure>
+            <figure class="relative overflow-hidden rounded-lg">
+              <img src="{{ m.foto_depois.url }}" alt="Depois: {{ m.get_categoria_display }}" class="h-28 w-full object-cover" loading="lazy">
+              <figcaption class="absolute left-1.5 top-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Depois</figcaption>
+            </figure>
+          </div>
+          <div class="mt-3 flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-ink">{{ m.get_categoria_display }} recuperado</p>
+              <p class="mt-0.5 text-xs text-slate-500">{{ m.latitude|floatformat:4 }}, {{ m.longitude|floatformat:4 }}</p>
+              <p class="text-xs text-slate-400">{{ m.protocolo }} · {{ m.data_criacao|date:"d b" }}</p>
+            </div>
+            <svg class="h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          </div>
+        </article>
+      {% empty %}
+        <!-- Exemplo ilustrativo enquanto não há melhorias reais com foto "depois" -->
+        <article class="overflow-hidden rounded-2xl border border-slate-200 p-3">
+          <div class="grid grid-cols-2 gap-2">
+            <figure class="relative overflow-hidden rounded-lg">
+              <img src="{% static 'core/img/antes.jpg' %}" alt="Antes: buraco no asfalto" class="h-28 w-full object-cover">
+              <figcaption class="absolute left-1.5 top-1.5 rounded bg-ink/90 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Antes</figcaption>
+            </figure>
+            <figure class="relative overflow-hidden rounded-lg">
+              <img src="{% static 'core/img/depois.jpg' %}" alt="Depois: asfalto recuperado" class="h-28 w-full object-cover">
+              <figcaption class="absolute left-1.5 top-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Depois</figcaption>
+            </figure>
+          </div>
+          <div class="mt-3 flex items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-ink">Asfalto recuperado</p>
+              <p class="mt-0.5 text-xs text-slate-500">Rua França Pinto, 284 · a 800 m de você</p>
+              <p class="text-xs text-slate-400">AIB-2026-0842 · 20 out · exemplo ilustrativo</p>
+            </div>
+            <svg class="h-5 w-5 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <a href="{% url 'core:assistente' %}" class="mt-6 flex items-center gap-3 rounded-xl border border-slate-200 p-4">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-aib text-white">
+      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.5 7.2L3 21l1.8-6.3A8 8 0 1121 12z"/></svg>
+    </span>
+    <span class="text-sm text-slate-600"><strong class="block font-semibold text-ink">Assistente AIB</strong>Escolha uma cidade e saiba mais sobre ela.</span>
+  </a>
+
+  <a href="{% url 'core:transparencia' %}" class="mt-3 flex items-center gap-3 rounded-xl border border-blue-100 bg-aib-soft p-4">
+    <svg class="h-5 w-5 shrink-0 text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+    <span class="text-sm text-slate-600">Para onde vai o seu pedido? <strong class="font-semibold text-aib">Explore os resultados na Transparência →</strong></span>
+  </a>
+
+  <p class="mt-5 text-center text-[11px] text-slate-400">Ambiente de demonstração · solicitações e alertas ilustrativos.</p>
+</main>
+<dialog id="dialogo-local" class="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/50" aria-labelledby="titulo-local">
+  <form method="post" action="{% url 'core:localizacao' %}" class="p-5">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'core:dashboard' %}">
+    <h2 id="titulo-local" class="text-lg font-semibold text-ink">Onde você quer fiscalizar?</h2>
+    <p class="mt-1 text-xs text-slate-500">Informe o CEP para preencher automaticamente, ou escolha estado, cidade e bairro. Deixe tudo em branco para remover.</p>
+
+    <label for="f-cep" class="mt-4 block text-sm font-semibold text-ink">CEP</label>
+    <input id="f-cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" class="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm text-ink focus:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">
+    <p id="msg-cep" class="mt-1 min-h-[1rem] text-[11px] text-slate-500" role="status" aria-live="polite"></p>
+
+    <label for="f-estado" class="mt-4 block text-sm font-semibold text-ink">Estado</label>
+    <select id="f-estado" name="estado" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-ink focus:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">
+      <option value="">Selecione o estado</option>
+      {% for sigla, nome in ufs %}<option value="{{ sigla }}" {% if sigla == loc_estado %}selected{% endif %}>{{ nome }} ({{ sigla }})</option>{% endfor %}
+    </select>
+
+    <label for="f-cidade" class="mt-4 block text-sm font-semibold text-ink">Cidade</label>
+    <input id="f-cidade" name="cidade" list="lista-cidades" maxlength="100" autocomplete="off" value="{{ loc_cidade }}" placeholder="Digite ou escolha a cidade" class="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm text-ink focus:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">
+    <datalist id="lista-cidades"></datalist>
+
+    <label for="f-bairro" class="mt-4 block text-sm font-semibold text-ink">Bairro / região</label>
+    <input id="f-bairro" name="bairro" list="lista-bairros" maxlength="100" autocomplete="off" value="{{ loc_bairro }}" placeholder="Ex.: Vila Mariana" class="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm text-ink focus:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">
+    <datalist id="lista-bairros"></datalist>
+    <p class="mt-1 text-[11px] text-slate-400">No Distrito Federal, escolha aqui a região administrativa (Taguatinga, Ceilândia…).</p>
+
+    <div class="mt-5 grid grid-cols-2 gap-3">
+      <button type="button" id="fechar-local" class="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600">Cancelar</button>
+      <button type="submit" class="rounded-xl bg-aib px-4 py-3 text-sm font-semibold text-white hover:bg-aib-dark">Salvar</button>
+    </div>
+  </form>
+</dialog>
+{{ bairros_df|json_script:"bairros-df" }}
+{% include "core/_nav.html" %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var dlg = document.getElementById('dialogo-local');
+  var uf = document.getElementById('f-estado');
+  var cidade = document.getElementById('f-cidade');
+  var bairro = document.getElementById('f-bairro');
+  var listaCidades = document.getElementById('lista-cidades');
+  var listaBairros = document.getElementById('lista-bairros');
+  var bairrosDF = JSON.parse(document.getElementById('bairros-df').textContent);
+  var cache = {};
+
+  function preencher(lista, nomes) {
+    lista.textContent = '';
+    nomes.forEach(function (n) {
+      var o = document.createElement('option');
+      o.value = n;
+      lista.appendChild(o);
+    });
+  }
+
+  // Sugestões de cidades pela API pública do IBGE. Se falhar, a pessoa continua digitando.
+  function carregarCidades(sigla) {
+    if (!sigla) { preencher(listaCidades, []); return; }
+    if (cache[sigla]) { preencher(listaCidades, cache[sigla]); return; }
+    fetch('https://servicodados.ibge.gov.br/api/v1/localidades/estados/' + encodeURIComponent(sigla) + '/municipios?orderBy=nome')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        cache[sigla] = d.map(function (m) { return m.nome; });
+        if (uf.value === sigla) preencher(listaCidades, cache[sigla]);
+      })
+      .catch(function () {});
+  }
+
+  // Preenchimento por CEP (API pública ViaCEP). O CEP em si não é enviado nem salvo: só estado, cidade e bairro.
+  var cep = document.getElementById('f-cep');
+  var msgCep = document.getElementById('msg-cep');
+  var consulta = 0;
+
+  function avisoCep(texto, erro) {
+    msgCep.textContent = texto;
+    msgCep.className = 'mt-1 min-h-[1rem] text-[11px] ' + (erro ? 'text-red-600' : 'text-slate-500');
+  }
+
+  function buscarCep() {
+    var digitos = cep.value.replace(/\D/g, '').slice(0, 8);
+    cep.value = digitos.length > 5 ? digitos.slice(0, 5) + '-' + digitos.slice(5) : digitos;
+    if (digitos.length < 8) { consulta++; avisoCep(''); return; }
+    var minha = ++consulta;
+    avisoCep('Buscando CEP…');
+    fetch('https://viacep.com.br/ws/' + digitos + '/json/')
+      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function (d) {
+        if (minha !== consulta) return;
+        if (d.erro) { avisoCep('CEP não encontrado. Confira o número ou preencha abaixo.', true); return; }
+        uf.value = d.uf || '';
+        if (!uf.value) { avisoCep('Estado do CEP não reconhecido. Preencha manualmente.', true); return; }
+        carregarCidades(uf.value);
+        carregarBairros();
+        cidade.value = d.localidade || '';
+        bairro.value = d.bairro || '';
+        avisoCep('Preenchido: ' + [d.bairro, d.localidade, d.uf].filter(Boolean).join(', ') + '. Você pode ajustar antes de salvar.');
+      })
+      .catch(function () {
+        if (minha === consulta) avisoCep('Não foi possível consultar o CEP agora. Preencha manualmente.', true);
+      });
+  }
+
+  cep.addEventListener('input', buscarCep);
+  cep.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); buscarCep(); } });
+
+  function carregarBairros() { preencher(listaBairros, uf.value === 'DF' ? bairrosDF : []); }
+
+  document.getElementById('abrir-local').addEventListener('click', function () {
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+  document.getElementById('fechar-local').addEventListener('click', function () {
+    if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+  });
+  uf.addEventListener('change', function () {
+    cidade.value = '';
+    bairro.value = '';
+    carregarCidades(uf.value);
+    carregarBairros();
+  });
+  carregarCidades(uf.value);
+  carregarBairros();
+})();
+</script>
+<script>
+  // Depois de um envio bem-sucedido, descarta a captura guardada na sessão do navegador.
+  try { sessionStorage.removeItem('aib_captura'); } catch (e) {}
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% block title %}Verificação em duas etapas · AIB{% endblock %}
+
+{% block content %}
+<main class="px-5 pb-10 pt-5">
+  <header>{% include "core/_logo.html" with subtitulo=True %}</header>
+
+  <div class="mt-10 flex h-14 w-14 items-center justify-center rounded-2xl bg-aib-soft text-aib">
+    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4"/></svg>
+  </div>
+  <h1 class="mt-5 text-2xl font-semibold text-ink">Confirme o seu e-mail</h1>
+  <p class="mt-2 text-[15px] text-slate-500">Enviamos um código de 6 dígitos para <strong class="text-slate-700">{{ email }}</strong>. Digite-o abaixo para concluir o acesso.</p>
+
+  {% if codigo_demo %}
+    <div class="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+      <strong>Modo demonstração:</strong> seu código é <span class="font-mono text-base font-bold tracking-widest">{{ codigo_demo }}</span>.
+      Em produção ele chega apenas por e-mail.
+    </div>
+  {% endif %}
+
+  <form method="post" class="mt-6 space-y-4" novalidate>
+    {% csrf_token %}
+    <div>
+      <label for="codigo" class="mb-1.5 block text-sm font-semibold text-ink">Código de verificação</label>
+      <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" autofocus
+             class="w-full rounded-xl border border-slate-200 px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] placeholder-slate-300 focus:border-aib focus:outline-none focus:ring-4 focus:ring-blue-100">
+      {% for e in form.codigo.errors %}<p class="mt-1.5 text-xs text-red-600">{{ e }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="w-full rounded-xl bg-aib px-4 py-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-aib-dark focus:outline-none focus:ring-4 focus:ring-blue-200">Verificar e entrar</button>
+  </form>
+
+  <form method="post" class="mt-4 text-center">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="reenviar">
+    <button type="submit" class="text-sm font-semibold text-aib">Reenviar código</button>
+  </form>
+  <p class="mt-6 text-center text-sm"><a href="{% url 'core:auth' %}" class="text-slate-500 underline">Voltar</a></p>
+</main>
+{% endblock %}

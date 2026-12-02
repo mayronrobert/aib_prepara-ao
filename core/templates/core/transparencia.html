@@ -1,0 +1,71 @@
+{% extends "core/base.html" %}
+{% block title %}Transparência · AIB{% endblock %}
+
+{% block content %}
+<main class="px-5 pb-28 pt-5">
+  <header>{% include "core/_logo.html" %}</header>
+
+  <section class="mt-6">
+    <h1 class="text-2xl font-semibold text-ink">Para onde vai o seu pedido?</h1>
+    <p class="mt-1 text-sm text-slate-500">Números de todas as solicitações registradas no AIB. Nenhum dado pessoal é exibido.</p>
+  </section>
+
+  <section class="mt-6 grid grid-cols-3 gap-3" aria-label="Resumo geral">
+    <div class="rounded-2xl border border-slate-200 p-3">
+      <p class="text-2xl font-semibold text-ink">{{ total }}</p>
+      <p class="mt-1 text-[11px] text-slate-500">Registradas</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 p-3">
+      <p class="text-2xl font-semibold text-emerald-600">{{ resolvidas }}</p>
+      <p class="mt-1 text-[11px] text-slate-500">Resolvidas</p>
+    </div>
+    <div class="rounded-2xl border border-slate-200 p-3">
+      <p class="text-2xl font-semibold text-amber-600">{{ em_andamento }}</p>
+      <p class="mt-1 text-[11px] text-slate-500">Em andamento</p>
+    </div>
+  </section>
+
+  <section class="mt-4 rounded-2xl border border-blue-100 bg-aib-soft p-4" aria-label="Taxa de resolução">
+    <div class="flex items-baseline justify-between">
+      <p class="text-sm font-semibold text-ink">Taxa de resolução</p>
+      <p class="text-2xl font-semibold text-aib">{{ taxa_resolucao }}%</p>
+    </div>
+    <div class="mt-2 h-2 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow="{{ taxa_resolucao }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="h-full rounded-full bg-aib" style="width: {{ taxa_resolucao }}%"></div>
+    </div>
+  </section>
+
+  <section class="mt-7" aria-labelledby="titulo-status">
+    <h2 id="titulo-status" class="text-lg font-semibold text-ink">Por situação</h2>
+    <ul class="mt-3 space-y-3">
+      {% for l in linhas_status %}
+        <li>
+          <div class="flex justify-between text-sm"><span class="text-slate-600">{{ l.label }}</span><span class="font-medium text-ink">{{ l.n }}</span></div>
+          <div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-aib" style="width: {{ l.pct }}%"></div></div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="mt-7" aria-labelledby="titulo-categoria">
+    <h2 id="titulo-categoria" class="text-lg font-semibold text-ink">Por categoria</h2>
+    <ul class="mt-3 space-y-3">
+      {% for l in linhas_categoria %}
+        <li>
+          <div class="flex justify-between text-sm"><span class="text-slate-600">{{ l.label }}</span><span class="font-medium text-ink">{{ l.n }}</span></div>
+          <div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-emerald-500" style="width: {{ l.pct }}%"></div></div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  {% if not total %}
+    <p class="mt-6 rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Ainda não há solicitações registradas.</p>
+  {% endif %}
+
+  <a href="{% url 'core:mapa' %}" class="mt-7 flex items-center justify-between rounded-xl border border-slate-200 p-4 text-sm font-semibold text-aib">
+    Ver as solicitações no mapa <span aria-hidden="true">→</span>
+  </a>
+</main>
+{% include "core/_nav.html" %}
+{% endblock %}

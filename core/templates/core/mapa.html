@@ -1,0 +1,187 @@
+{% extends "core/base.html" %}
+{% block title %}Mapa · AIB{% endblock %}
+
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
+
+{% block content %}
+<main class="pb-28">
+  <header class="px-5 pt-5">
+    <h1 class="text-2xl font-semibold text-ink">O bairro, no mapa.</h1>
+    <p class="mt-1 text-sm text-slate-500">Solicitações registradas. Nenhum dado pessoal é exibido.</p>
+  </header>
+
+  <div class="flex gap-2 px-5 pt-4 text-xs font-medium" role="group" aria-label="Filtrar solicitações">
+    <button type="button" data-filtro="todas" class="filtro rounded-full border px-3 py-1.5">Todas</button>
+    <button type="button" data-filtro="aguardando" class="filtro rounded-full border px-3 py-1.5">Aguardando</button>
+    <button type="button" data-filtro="concluidas" class="filtro rounded-full border px-3 py-1.5">Concluídas</button>
+  </div>
+
+  <div class="px-5 pt-3">
+    <div id="mapa" class="relative z-0 h-80 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100" role="application" aria-label="Mapa de solicitações"></div>
+    <div class="mt-3 flex items-center gap-4 text-xs text-slate-500">
+      <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-red-500"></span>Aguardando atendimento</span>
+      <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-emerald-500"></span>Melhoria concluída</span>
+    </div>
+
+    {% if not pontos %}
+      <p class="mt-4 rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Ainda não há solicitações para mostrar.</p>
+    {% endif %}
+
+    <article id="detalhe" class="mt-4 hidden rounded-2xl border border-slate-200 p-4" aria-live="polite">
+      <span id="d-status" class="inline-block rounded-md px-2 py-1 text-[11px] font-semibold"></span>
+      <h2 id="d-categoria" class="mt-2 text-lg font-semibold text-ink"></h2>
+      <p id="d-info" class="mt-0.5 text-xs text-slate-500"></p>
+      <div id="d-fotos" class="mt-3 hidden grid-cols-2 gap-2">
+        <figure class="relative overflow-hidden rounded-lg">
+          <img id="d-antes" alt="Antes" class="h-28 w-full object-cover">
+          <figcaption class="absolute left-1.5 top-1.5 rounded bg-ink/90 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Antes</figcaption>
+        </figure>
+        <figure class="relative overflow-hidden rounded-lg">
+          <img id="d-depois" alt="Depois" class="h-28 w-full object-cover">
+          <figcaption class="absolute left-1.5 top-1.5 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Depois</figcaption>
+        </figure>
+      </div>
+      <section id="d-votos" class="mt-4 hidden rounded-xl bg-emerald-50 p-3" aria-label="Realmente resolvido?">
+        <p class="text-sm font-semibold text-ink">Realmente resolvido?</p>
+        <p class="text-xs text-slate-500">Quem passa por aqui ajuda a confirmar.</p>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <button type="button" id="v-sim" data-voto="sim" class="voto rounded-lg border px-3 py-2 text-sm font-medium"></button>
+          <button type="button" id="v-nao" data-voto="nao" class="voto rounded-lg border px-3 py-2 text-sm font-medium"></button>
+        </div>
+        <p id="v-erro" class="mt-2 hidden text-xs text-red-600" role="alert"></p>
+      </section>
+    </article>
+    <p id="d-dica" class="mt-4 text-center text-xs text-slate-400">Toque em um ponto do mapa para ver os detalhes.</p>
+  </div>
+</main>
+{% include "core/_nav.html" %}
+{{ pontos|json_script:"pontos-data" }}
+<input type="hidden" id="csrf" value="{{ csrf_token }}">
+<input type="hidden" id="url-votar" value="{% url 'core:votar' 0 %}">
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var pontos = JSON.parse(document.getElementById('pontos-data').textContent);
+  var mapa = L.map('mapa').setView([-23.5877, -46.6440], 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(mapa);
+
+  var camada = L.layerGroup().addTo(mapa);
+  var marcadores = [];
+  var ativo = 'todas';
+
+  var detalhe = document.getElementById('detalhe');
+  var dica = document.getElementById('d-dica');
+  var fotos = document.getElementById('d-fotos');
+  var statusEl = document.getElementById('d-status');
+
+  var votosEl = document.getElementById('d-votos');
+  var erroEl = document.getElementById('v-erro');
+  var selecionado = null;
+
+  function desenharVotos(p) {
+    [['sim', 'Sim', p.votos_sim], ['nao', 'Não', p.votos_nao]].forEach(function (v) {
+      var b = document.getElementById('v-' + v[0]);
+      var on = p.meu_voto === v[0];
+      b.textContent = v[1] + ' · ' + v[2];
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.className = 'voto rounded-lg border px-3 py-2 text-sm font-medium ' +
+        (on ? 'border-aib bg-aib text-white' : 'border-slate-200 bg-white text-slate-700');
+    });
+  }
+
+  document.querySelectorAll('.voto').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!selecionado) return;
+      var alvo = selecionado;
+      erroEl.classList.add('hidden');
+      var corpo = new URLSearchParams();
+      corpo.set('voto', b.getAttribute('data-voto'));
+      fetch(document.getElementById('url-votar').value.replace('/0/', '/' + alvo.id + '/'), {
+        method: 'POST',
+        headers: { 'X-CSRFToken': document.getElementById('csrf').value },
+        credentials: 'same-origin',
+        body: corpo
+      }).then(function (r) {
+        return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      }).then(function (res) {
+        if (!res.ok) throw new Error(res.d.erro || 'Não foi possível votar.');
+        alvo.votos_sim = res.d.votos_sim;
+        alvo.votos_nao = res.d.votos_nao;
+        alvo.meu_voto = res.d.meu_voto;
+        if (selecionado === alvo) desenharVotos(alvo);
+      }).catch(function (e) {
+        erroEl.textContent = e.message;
+        erroEl.classList.remove('hidden');
+      });
+    });
+  });
+
+  function mostrar(p) {
+    selecionado = p;
+    if (p.resolvida) { desenharVotos(p); votosEl.classList.remove('hidden'); }
+    else { votosEl.classList.add('hidden'); }
+    erroEl.classList.add('hidden');
+    detalhe.classList.remove('hidden');
+    dica.classList.add('hidden');
+    statusEl.textContent = p.status;
+    statusEl.className = 'inline-block rounded-md px-2 py-1 text-[11px] font-semibold ' +
+      (p.resolvida ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700');
+    document.getElementById('d-categoria').textContent = p.categoria;
+    document.getElementById('d-info').textContent = p.protocolo + ' · ' + p.data;
+    if (p.antes && p.depois) {
+      document.getElementById('d-antes').setAttribute('src', p.antes);
+      document.getElementById('d-depois').setAttribute('src', p.depois);
+      fotos.classList.remove('hidden');
+      fotos.classList.add('grid');
+    } else {
+      fotos.classList.add('hidden');
+      fotos.classList.remove('grid');
+    }
+  }
+
+  pontos.forEach(function (p) {
+    var cor = p.resolvida ? '#059669' : '#ef4444';
+    var m = L.circleMarker([p.lat, p.lng], {
+      radius: 10, color: '#fff', weight: 2, fillColor: cor, fillOpacity: 1
+    });
+    m.on('click', function () { mostrar(p); });
+    marcadores.push({ marcador: m, ponto: p });
+  });
+
+  function aplicarFiltro(filtro) {
+    ativo = filtro;
+    camada.clearLayers();
+    var limites = [];
+    marcadores.forEach(function (item) {
+      var ok = filtro === 'todas' ||
+        (filtro === 'concluidas' && item.ponto.resolvida) ||
+        (filtro === 'aguardando' && !item.ponto.resolvida);
+      if (ok) {
+        camada.addLayer(item.marcador);
+        limites.push([item.ponto.lat, item.ponto.lng]);
+      }
+    });
+    if (limites.length) mapa.fitBounds(limites, { padding: [30, 30], maxZoom: 16 });
+    document.querySelectorAll('.filtro').forEach(function (b) {
+      var on = b.getAttribute('data-filtro') === filtro;
+      b.className = 'filtro rounded-full border px-3 py-1.5 ' +
+        (on ? 'border-aib bg-aib-soft text-aib' : 'border-slate-200 bg-white text-slate-600');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  document.querySelectorAll('.filtro').forEach(function (b) {
+    b.addEventListener('click', function () { aplicarFiltro(b.getAttribute('data-filtro')); });
+  });
+  aplicarFiltro(ativo);
+})();
+</script>
+{% endblock %}

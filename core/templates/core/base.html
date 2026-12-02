@@ -1,0 +1,192 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1A56DB">
+  <title>{% block title %}AIB · Infraestrutura Brasileira{% endblock %}</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var tema = localStorage.getItem('aib_tema');
+      if (tema === 'dark' || (!tema && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+      var escala = localStorage.getItem('aib_fonte');
+      if (escala) {
+        document.documentElement.style.fontSize = escala + '%';
+      }
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { aib: { DEFAULT: '#1A56DB', dark: '#1447B4', soft: '#EBF2FF' }, ink: '#0F2747' },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+    :focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-200{% endblock %} antialiased transition-colors duration-200">
+  <a href="#conteudo-principal" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-aib focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">
+    Pular para o conteúdo principal
+  </a>
+
+  <div class="{% block frame_class %}mx-auto min-h-screen max-w-md bg-white shadow-sm dark:bg-slate-900 dark:ring-1 dark:ring-slate-800{% endblock %} transition-colors duration-200">
+    <div role="region" aria-label="Controles de acessibilidade e tema"
+         class="flex items-center justify-between border-b border-slate-200/80 bg-slate-50/90 px-4 py-1.5 text-xs dark:border-slate-800 dark:bg-slate-900/95">
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btn-diminuir-fonte" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte"
+                class="min-h-[30px] min-w-[30px] rounded border border-slate-200 bg-white px-2 font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          A-
+        </button>
+        <button type="button" id="btn-aumentar-fonte" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte"
+                class="min-h-[30px] min-w-[30px] rounded border border-slate-200 bg-white px-2 font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          A+
+        </button>
+        <button type="button" id="btn-tema" aria-label="Alternar modo claro e noturno" aria-pressed="false"
+                class="flex min-h-[30px] items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+          <span id="icone-tema" aria-hidden="true">🌙</span>
+          <span id="texto-tema">Noturno</span>
+        </button>
+      </div>
+
+      {% if request.user.is_authenticated and request.user.is_staff %}
+        <a href="{% url 'core:painel_adm' %}"
+           class="rounded-md bg-aib px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-aib-dark">
+          Painel ADM
+        </a>
+      {% endif %}
+    </div>
+    <div id="conteudo-principal" tabindex="-1">
+      {% if messages %}
+        <div class="px-5 pt-4 space-y-2" role="status" aria-live="polite">
+          {% for message in messages %}
+            <div class="rounded-xl px-4 py-3 text-sm
+              {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800
+              {% elif message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-200 dark:border-red-800
+              {% else %}bg-aib-soft text-aib-dark border border-blue-200 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-800{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+
+    <!-- Balãozinho flutuante arrastável de FAQ / Ajuda -->
+    {% if request.resolver_match.url_name != 'faq' %}
+      <a href="{% url 'core:faq' %}"
+         id="balao-faq"
+         draggable="false"
+         aria-label="Perguntas Frequentes (FAQ)"
+         title="Dúvidas frequentes (Arraste para mover)"
+         style="right: max(1rem, calc(50vw - 210px)); bottom: 9.5rem;"
+         class="fixed z-40 flex h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full bg-aib text-white shadow-lg ring-4 ring-white transition-transform hover:scale-105 hover:bg-aib-dark active:cursor-grabbing focus:outline-none dark:ring-slate-900">
+        <span class="pointer-events-none text-lg font-bold">?</span>
+      </a>
+    {% endif %}
+  </div>
+
+  <script>
+    (function () {
+      var html = document.documentElement;
+      var btnTema = document.getElementById('btn-tema');
+      var iconeTema = document.getElementById('icone-tema');
+      var textoTema = document.getElementById('texto-tema');
+
+      function sincronizarUI() {
+        var escuro = html.classList.contains('dark');
+        btnTema.setAttribute('aria-pressed', escuro ? 'true' : 'false');
+        iconeTema.textContent = escuro ? '☀️' : '🌙';
+        textoTema.textContent = escuro ? 'Claro' : 'Noturno';
+      }
+
+      btnTema.addEventListener('click', function () {
+        var escuro = html.classList.toggle('dark');
+        localStorage.setItem('aib_tema', escuro ? 'dark' : 'light');
+        sincronizarUI();
+      });
+
+      var escalaAtual = Number(localStorage.getItem('aib_fonte')) || 100;
+      document.getElementById('btn-aumentar-fonte').addEventListener('click', function () {
+        if (escalaAtual < 125) {
+          escalaAtual += 5;
+          html.style.fontSize = escalaAtual + '%';
+          localStorage.setItem('aib_fonte', escalaAtual);
+        }
+      });
+      document.getElementById('btn-diminuir-fonte').addEventListener('click', function () {
+        if (escalaAtual > 90) {
+          escalaAtual -= 5;
+          html.style.fontSize = escalaAtual + '%';
+          localStorage.setItem('aib_fonte', escalaAtual);
+        }
+      });
+
+      var balao = document.getElementById('balao-faq');
+      if (balao) {
+        var arrastando = false, moveu = false, offsetX = 0, offsetY = 0;
+        balao.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+        try {
+          var posSalva = JSON.parse(localStorage.getItem('aib_faq_pos') || 'null');
+          if (posSalva && typeof posSalva.x === 'number' && typeof posSalva.y === 'number') {
+            balao.style.left = Math.min(Math.max(8, posSalva.x), window.innerWidth - 56) + 'px';
+            balao.style.top = Math.min(Math.max(8, posSalva.y), window.innerHeight - 56) + 'px';
+            balao.style.right = 'auto';
+            balao.style.bottom = 'auto';
+          }
+        } catch (e) {}
+
+        function iniciarArrasto(x, y) {
+          var r = balao.getBoundingClientRect();
+          arrastando = true; moveu = false;
+          offsetX = x - r.left; offsetY = y - r.top;
+          balao.style.transition = 'none';
+        }
+        function moverArrasto(x, y) {
+          if (!arrastando) return;
+          moveu = true;
+          balao.style.left = Math.min(Math.max(8, x - offsetX), window.innerWidth - 56) + 'px';
+          balao.style.top = Math.min(Math.max(8, y - offsetY), window.innerHeight - 56) + 'px';
+          balao.style.right = 'auto'; balao.style.bottom = 'auto';
+        }
+        function finalizarArrasto() {
+          if (!arrastando) return;
+          arrastando = false; balao.style.transition = '';
+          if (moveu) {
+            var r = balao.getBoundingClientRect();
+            localStorage.setItem('aib_faq_pos', JSON.stringify({ x: r.left, y: r.top }));
+          }
+        }
+
+        balao.addEventListener('mousedown', function (e) { if (e.button === 0) iniciarArrasto(e.clientX, e.clientY); });
+        window.addEventListener('mousemove', function (e) { if (arrastando) { e.preventDefault(); moverArrasto(e.clientX, e.clientY); } });
+        window.addEventListener('mouseup', finalizarArrasto);
+
+        balao.addEventListener('touchstart', function (e) { iniciarArrasto(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        window.addEventListener('touchmove', function (e) { if (arrastando) moverArrasto(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+        window.addEventListener('touchend', finalizarArrasto);
+
+        balao.addEventListener('click', function (e) { if (moveu) { e.preventDefault(); moveu = false; } });
+      }
+
+      sincronizarUI();
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

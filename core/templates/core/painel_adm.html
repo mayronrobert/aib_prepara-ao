@@ -1,0 +1,291 @@
+{% extends "core/base.html" %}
+{% block title %}Painel Administrativo · AIB{% endblock %}
+{% block frame_class %}mx-auto min-h-screen max-w-4xl bg-slate-50 pb-12 dark:bg-slate-900 dark:text-slate-100{% endblock %}
+
+{% block content %}
+<header class="sticky top-0 z-20 border-b border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900/95">
+  <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <a href="{% url 'core:dashboard' %}" class="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Voltar ao aplicativo">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+      </a>
+      <div>
+        <span class="rounded bg-aib-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-aib dark:bg-blue-950 dark:text-blue-300">Área do Gestor</span>
+        <h1 class="text-lg font-bold text-ink dark:text-white">Painel Administrativo</h1>
+      </div>
+    </div>
+    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Olá, {{ request.user.first_name|default:request.user.username }}</span>
+  </div>
+</header>
+
+<main class="px-5 pt-5">
+  <section aria-label="Resumo de solicitações" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+    <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-800">
+      <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total</p>
+      <p class="mt-1 text-2xl font-bold text-ink dark:text-white">{{ contadores.total }}</p>
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-800">
+      <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Recebidos</p>
+      <p class="mt-1 text-2xl font-bold text-slate-700 dark:text-slate-200">{{ contadores.recebido }}</p>
+    </div>
+    <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 shadow-sm dark:border-amber-800/60 dark:bg-amber-950/30">
+      <p class="text-xs font-medium text-amber-700 dark:text-amber-300">Em Análise</p>
+      <p class="mt-1 text-2xl font-bold text-amber-700 dark:text-amber-300">{{ contadores.em_analise }}</p>
+    </div>
+    <div class="rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 shadow-sm dark:border-blue-800/60 dark:bg-blue-950/30">
+      <p class="text-xs font-medium text-blue-700 dark:text-blue-300">Equipe a Caminho</p>
+      <p class="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-300">{{ contadores.equipe_a_caminho }}</p>
+    </div>
+    <div class="col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 shadow-sm dark:border-emerald-800/60 dark:bg-emerald-950/30 sm:col-span-1">
+      <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">Resolvidos</p>
+      <p class="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-300">{{ contadores.resolvido }}</p>
+    </div>
+  </section>
+
+  <!-- Assistente de IA do Gestor -->
+  <section aria-label="Assistente de IA do Gestor" class="mt-5 rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50/80 to-white p-4 shadow-sm dark:border-blue-900/60 dark:from-slate-800 dark:to-slate-800/90">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-aib text-white shadow-sm">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3m-3.5-6.5L15.5 7.5m-7 9L6.5 18.5m11 0l-2-2m-7-9l-2-2"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <div>
+          <h2 class="text-sm font-bold text-ink dark:text-white">Assistente IA do Gestor</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Análise inteligente das ocorrências em tempo real</p>
+        </div>
+      </div>
+      <button type="button" id="btn-copiar-ia" class="hidden rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+        Copiar resposta
+      </button>
+    </div>
+
+    <div class="mt-3 flex flex-wrap gap-2">
+      <button type="button" data-ia-pergunta="resumo" class="ia-chip rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-aib transition hover:bg-aib hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-aib dark:hover:text-white">
+        📊 Resumo executivo
+      </button>
+      <button type="button" data-ia-pergunta="gerar graficos" class="ia-chip rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-aib transition hover:bg-aib hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-aib dark:hover:text-white">
+        📈 Gerar gráficos
+      </button>
+      <button type="button" data-ia-pergunta="urgente" class="ia-chip rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-aib transition hover:bg-aib hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-aib dark:hover:text-white">
+        🚨 O que é urgente?
+      </button>
+      <button type="button" data-ia-pergunta="contestados" class="ia-chip rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-aib transition hover:bg-aib hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-aib dark:hover:text-white">
+        ⚠️ Contestados pela vizinhança
+      </button>
+      <button type="button" data-ia-pergunta="ordem de servico" class="ia-chip rounded-full border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-aib transition hover:bg-aib hover:text-white dark:border-slate-700 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-aib dark:hover:text-white">
+        📋 Gerar Ordem de Serviço
+      </button>
+    </div>
+
+    <div id="ia-resposta-box" role="status" aria-live="polite" class="mt-3 hidden rounded-xl border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700 whitespace-pre-line dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"></div>
+    <div id="ia-graficos-box" class="mt-3 hidden grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+
+    <form id="form-ia-adm" class="mt-3 flex gap-2">
+      <label for="input-ia-adm" class="sr-only">Pergunte ao assistente</label>
+      <input type="text" id="input-ia-adm" placeholder="Ex: Quantos problemas de asfalto estão em aberto?"
+             class="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-ink placeholder-slate-400 focus:border-aib focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+      <button type="submit" class="rounded-xl bg-aib px-4 py-2 text-xs font-semibold text-white hover:bg-aib-dark">
+        Perguntar
+      </button>
+    </form>
+  </section>
+  <form method="get" class="mt-5 grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-4">
+    <div>
+      <label for="filtro-busca" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Buscar</label>
+      <input type="text" id="filtro-busca" name="q" value="{{ busca }}" placeholder="Local, descrição ou nº..."
+             class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-ink focus:border-aib focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+    </div>
+    <div>
+      <label for="filtro-categoria" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Categoria</label>
+      <select id="filtro-categoria" name="categoria" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-ink focus:border-aib focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+        <option value="">Todas</option>
+        {% for val, label in categoria_choices %}
+          <option value="{{ val }}" {% if categoria_filtro == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="filtro-status" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Status</label>
+      <select id="filtro-status" name="status" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-ink focus:border-aib focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+        <option value="">Todos</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filtro == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="flex items-end gap-2">
+      <button type="submit" class="w-full rounded-lg bg-aib px-4 py-2 text-sm font-semibold text-white hover:bg-aib-dark">Filtrar</button>
+      {% if busca or categoria_filtro or status_filtro %}
+        <a href="{% url 'core:painel_adm' %}" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700">Limpar</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <section aria-label="Lista de ocorrências" class="mt-5 space-y-4">
+    {% for item in solicitacoes %}
+      <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-800">
+        <div class="flex flex-col sm:flex-row">
+          <div class="flex shrink-0 gap-2 bg-slate-100 p-3 dark:bg-slate-950/60 sm:w-64 sm:flex-col">
+            {% if item.foto %}
+              <div class="relative flex-1 overflow-hidden rounded-xl">
+                <img src="{{ item.foto.url }}" alt="Foto do problema {{ item.protocolo }}" class="h-36 w-full object-cover">
+                <span class="absolute left-2 top-2 rounded bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white">Antes</span>
+              </div>
+            {% endif %}
+            {% if item.foto_depois %}
+              <div class="relative flex-1 overflow-hidden rounded-xl">
+                <img src="{{ item.foto_depois.url }}" alt="Foto resolvido {{ item.protocolo }}" class="h-36 w-full object-cover">
+                <span class="absolute left-2 top-2 rounded bg-emerald-600/90 px-2 py-0.5 text-[10px] font-semibold text-white">Depois</span>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="flex flex-1 flex-col justify-between p-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">{{ item.protocolo }}</span>
+                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-ink dark:bg-slate-700 dark:text-slate-100">{{ item.get_categoria_display }}</span>
+                </div>
+                <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ item.badge_classes }}">
+                  {{ item.get_status_display }}
+                </span>
+              </div>
+
+              <p class="mt-2.5 text-sm text-ink dark:text-slate-100">{{ item.descricao|default:"Sem descrição adicional." }}</p>
+
+              <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                <span>Registrado em {{ item.data_criacao|date:"d/m/Y H:i" }}</span>
+                <span>Por: {{ item.usuario.get_username }}</span>
+                {% if item.votos_sim or item.votos_nao %}
+                  <span class="font-medium text-slate-700 dark:text-slate-300">Comunidade: {{ item.votos_sim }} confirmam · {{ item.votos_nao }} contestam</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="mt-4 border-t border-slate-100 pt-3 dark:border-slate-700">
+              <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="atualizar">
+                <input type="hidden" name="solicitacao_id" value="{{ item.pk }}">
+
+                <div class="min-w-[160px] flex-1">
+                  <label for="status-{{ item.pk }}" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Alterar Status</label>
+                  <select id="status-{{ item.pk }}" name="status" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-ink focus:border-aib focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    {% for val, label in status_choices %}
+                      <option value="{{ val }}" {% if item.status == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="min-w-[180px] flex-1">
+                  <label for="depois-{{ item.pk }}" class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Foto do conserto (opcional)</label>
+                  <input type="file" id="depois-{{ item.pk }}" name="foto_depois" accept="image/*"
+                         class="mt-1 block w-full text-xs text-slate-500 file:mr-2 file:rounded-md file:border-0 file:bg-aib-soft file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-aib dark:text-slate-400 dark:file:bg-blue-950 dark:file:text-blue-300">
+                </div>
+
+                <button type="submit" class="rounded-lg bg-aib px-4 py-2 text-xs font-semibold text-white hover:bg-aib-dark">
+                  Salvar
+                </button>
+              </form>
+
+              <form method="post" class="mt-2 flex justify-end" onsubmit="return confirm('Tem certeza que deseja excluir o protocolo {{ item.protocolo }}?');">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="excluir">
+                <input type="hidden" name="solicitacao_id" value="{{ item.pk }}">
+                <button type="submit" class="text-xs font-medium text-red-600 hover:underline dark:text-red-400">Excluir ocorrência</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-800">
+        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Nenhuma ocorrência encontrada com os filtros atuais.</p>
+      </div>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var URL_IA = "{% url 'core:painel_adm_assistente' %}";
+  var box = document.getElementById('ia-resposta-box');
+  var graficosBox = document.getElementById('ia-graficos-box');
+  var input = document.getElementById('input-ia-adm');
+  var btnCopiar = document.getElementById('btn-copiar-ia');
+  var ultimoTexto = '';
+
+  function formatarTexto(txt) {
+    var escapado = txt.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return escapado.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-ink dark:text-white">$1</strong>');
+  }
+
+  function renderizarGraficos(graficos) {
+    graficosBox.innerHTML = '';
+    if (!graficos || !graficos.length) {
+      graficosBox.classList.add('hidden');
+      return;
+    }
+    graficos.forEach(function (g) {
+      var card = document.createElement('div');
+      card.className = 'rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-700 dark:bg-slate-900';
+      var html = '<p class="mb-2.5 text-xs font-bold text-ink dark:text-white">' + g.titulo + '</p><div class="space-y-2.5">';
+      g.itens.forEach(function (item) {
+        html += '<div>' +
+          '<div class="mb-1 flex justify-between text-[11px] font-medium text-slate-600 dark:text-slate-300">' +
+            '<span>' + item.label + '</span>' +
+            '<span>' + item.qtd + ' (' + item.pct + '%)</span>' +
+          '</div>' +
+          '<div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">' +
+            '<div class="h-full rounded-full transition-all duration-500 ' + item.cor + '" style="width:' + item.pct + '%"></div>' +
+          '</div>' +
+        '</div>';
+      });
+      html += '</div>';
+      card.innerHTML = html;
+      graficosBox.appendChild(card);
+    });
+    graficosBox.classList.remove('hidden');
+  }
+
+  async function consultarIA(pergunta) {
+    box.classList.remove('hidden');
+    graficosBox.classList.add('hidden');
+    box.innerHTML = '<span class="text-slate-400">Analisando dados do sistema...</span>';
+btnCopiar.classList.add('hidden');
+try {
+var resp = await fetch(URL_IA + '?q=' + encodeURIComponent(pergunta));
+var dados = await resp.json();
+ultimoTexto = dados.resposta || 'Não foi possível gerar resposta.';
+box.innerHTML = formatarTexto(ultimoTexto);
+renderizarGraficos(dados.graficos || []);
+btnCopiar.classList.remove('hidden');
+} catch (e) {
+box.textContent = 'Erro ao consultar o assistente. Tente novamente.';
+}
+}
+document.querySelectorAll('.ia-chip').forEach(function (btn) {
+btn.addEventListener('click', function () {
+consultarIA(btn.getAttribute('data-ia-pergunta'));
+});
+});
+document.getElementById('form-ia-adm').addEventListener('submit', function (ev) {
+ev.preventDefault();
+var q = input.value.trim();
+if (!q) return;
+consultarIA(q);
+input.value = '';
+});
+btnCopiar.addEventListener('click', function () {
+if (!ultimoTexto) return;
+navigator.clipboard.writeText(ultimoTexto.replace(/**/g, ''));
+btnCopiar.textContent = 'Copiado!';
+setTimeout(function () { btnCopiar.textContent = 'Copiar resposta'; }, 2000);
+});
+})();
+
+</script>
+{% endblock %}

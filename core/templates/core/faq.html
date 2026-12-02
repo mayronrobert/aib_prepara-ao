@@ -1,0 +1,138 @@
+{% extends "core/base.html" %}
+{% block title %}Perguntas Frequentes (FAQ) · AIB{% endblock %}
+
+{% block content %}
+<header class="sticky top-0 z-10 flex items-center gap-3 border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur">
+  <a href="javascript:history.back()" class="-ml-2 rounded-full p-2 text-ink hover:bg-slate-100" aria-label="Voltar">
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+  </a>
+  <div>
+    <h1 class="text-lg font-bold text-ink">Perguntas Frequentes</h1>
+    <p class="text-xs text-slate-500">Tire suas dúvidas sobre o AIB</p>
+  </div>
+</header>
+
+<main class="px-5 pb-12 pt-4">
+  <!-- Barra de Busca -->
+  <div class="relative">
+    <svg class="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input type="search" id="busca-faq" placeholder="Buscar dúvida (ex: foto, mapa, CPF, status)..."
+           class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-sm text-ink placeholder-slate-400 focus:border-aib focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100">
+  </div>
+
+  <!-- Lista de Perguntas -->
+  <div id="lista-faq" class="mt-5 space-y-3">
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50" open>
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>O que é o AIB?</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600">
+        O <strong>AIB (Infraestrutura Brasileira)</strong> é uma plataforma colaborativa para cidadãos registrarem problemas urbanos — como buracos no asfalto, falhas na iluminação, saneamento e sinalização — e acompanharem a solução junto à comunidade e aos gestores.
+      </div>
+    </details>
+
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>Preciso pagar alguma coisa para usar?</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600">
+        Não. O aplicativo é <strong>100% gratuito</strong> para todos os cidadãos.
+      </div>
+    </details>
+
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>Como faço para registrar um problema?</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600">
+        Toque no botão <strong>Reportar</strong>, informe o endereço ou ponto de referência do local, enquadre o problema na câmera ao vivo e tire a foto. Depois, escolha a categoria, adicione uma breve descrição (opcional) e envie.
+      </div>
+    </details>
+
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>Por que não posso enviar fotos da galeria?</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600">
+        Para garantir a autenticidade dos registros e evitar fotos antigas ou fora de contexto, o sistema aceita apenas fotos capturadas na hora pela câmera do aplicativo, com registro automático de data e hora.
+      </div>
+    </details>
+
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>Meus dados (nome e CPF) ficam visíveis no mapa?</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600">
+        Não. No mapa público e na aba de transparência aparecem apenas a foto do problema, a categoria, o protocolo, a data e o status. Seus dados pessoais são protegidos e nunca são exibidos publicamente.
+      </div>
+    </details>
+
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>Como funciona a votação "Realmente resolvido?"</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600">
+        Quando uma solicitação é marcada como <strong>Resolvido</strong> pela equipe responsável (com a foto do conserto), os moradores podem votar <strong>Sim</strong> ou <strong>Não</strong> no mapa para validar se o serviço foi realmente concluído com qualidade.
+      </div>
+    </details>
+
+    <details class="faq-item group rounded-2xl border border-slate-200 bg-white open:border-aib/40 open:ring-2 open:ring-blue-50">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-4 text-sm font-semibold text-ink">
+        <span>O que significam os status da solicitação?</span>
+        <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 group-open:text-aib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="border-t border-slate-100 px-4 pb-4 pt-3 text-xs leading-relaxed text-slate-600 space-y-1.5">
+        <p>• <strong>Recebido:</strong> o registro entrou no sistema.</p>
+        <p>• <strong>Em Análise:</strong> a equipe técnica está avaliando o caso.</p>
+        <p>• <strong>Equipe a Caminho:</strong> o reparo já foi programado e despachado.</p>
+        <p>• <strong>Resolvido:</strong> conclusão do serviço confirmada.</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- Aviso quando a busca não encontra nada -->
+  <p id="faq-vazio" class="mt-6 hidden text-center text-xs text-slate-500">Nenhuma pergunta encontrada para essa busca.</p>
+
+  <!-- Card de ajuda extra com o Assistente Virtual -->
+  <div class="mt-6 rounded-2xl bg-aib-soft p-4 text-center">
+    <p class="text-sm font-semibold text-ink">Ainda tem alguma dúvida?</p>
+    <p class="mt-1 text-xs text-slate-600">Converse com nosso assistente virtual para consultar informações da sua região.</p>
+    <a href="{% url 'core:assistente' %}" class="mt-3 inline-block rounded-xl bg-aib px-4 py-2.5 text-xs font-semibold text-white hover:bg-aib-dark">
+      Falar com o Assistente Virtual
+    </a>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var input = document.getElementById('busca-faq');
+  var itens = document.querySelectorAll('.faq-item');
+  var vazio = document.getElementById('faq-vazio');
+
+  input.addEventListener('input', function () {
+    var termo = input.value.trim().toLowerCase();
+    var visiveis = 0;
+
+    itens.forEach(function (item) {
+      var texto = item.textContent.toLowerCase();
+      var bate = !termo || texto.indexOf(termo) !== -1;
+      item.style.display = bate ? '' : 'none';
+      if (bate) {
+        visiveis++;
+        if (termo) item.open = true;
+      }
+    });
+
+    vazio.classList.toggle('hidden', visiveis > 0);
+  });
+})();
+</script>
+{% endblock %}

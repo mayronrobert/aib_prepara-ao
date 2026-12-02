@@ -1,0 +1,13 @@
+{% load static %}
+
+<div class="flex items-center justify-center gap-2.5">
+  <img 
+    src="{% static 'core/img/logo-aib.png' %}" 
+    alt="Logo AIB" 
+    class="h-10 w-10 rounded-lg object-contain"
+  >
+  <div class="leading-none">
+    <p class="text-lg font-bold tracking-tight text-ink">AIB</p>
+    {% if subtitulo %}<p class="mt-0.5 text-[10px] text-slate-500">Infraestrutura Brasileira</p>{% endif %}
+  </div>
+</div>
